@@ -1,355 +1,247 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Side-by-Side Image Combiner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pair — Image Combiner</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card-bg: #1e293b;
-      --accent: #38bdf8;
-      --text: #f8fafc;
-      --border: #334155;
-    }
-    body {
-      margin: 0;
-      padding: 2rem;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      box-sizing: border-box;
-    }
-    h1 {
-      margin-bottom: 0.5rem;
-      font-weight: 700;
-      font-size: 1.8rem;
-    }
-    p.instruction {
-      color: #94a3b8;
-      margin-top: 0;
-      margin-bottom: 2rem;
-      text-align: center;
-    }
-    .slots {
-      display: flex;
-      gap: 1.5rem;
-      width: 100%;
-      max-width: 800px;
-      margin-bottom: 2rem;
-    }
-    .slot {
-      flex: 1;
-      height: 180px;
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      background: var(--card-bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      transition: border-color 0.2s, background-color 0.2s;
-    }
-    .slot:hover, .slot.active-target {
-      border-color: var(--accent);
-      background-color: #243247;
-    }
-    .slot input[type="file"] {
-      display: none;
-    }
-    .slot span {
-      color: #94a3b8;
-      font-size: 0.95rem;
-      pointer-events: none;
-      text-align: center;
-      padding: 1rem;
-    }
-    .slot img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      position: absolute;
-    }
-    .output-container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 100%;
-      max-width: 1000px;
-    }
-    canvas {
-      max-width: 100%;
-      height: auto;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-      background: #111;
-      display: none;
-    }
-    .actions {
-      margin-top: 1rem;
-      display: none;
-      gap: 1rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    button {
-      background: var(--accent);
-      color: #0f172a;
-      border: none;
-      padding: 0.6rem 1.2rem;
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.95rem;
-      transition: opacity 0.2s, transform 0.1s;
-    }
-    button:hover {
-      opacity: 0.9;
-    }
-    button:active {
-      transform: scale(0.98);
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e7eaf0;
+      --surface: #ffffff;
+      --soft: #f6f7fb;
+      --accent: #625df5;
+      --accent-dark: #4d47df;
+      --shadow: 0 18px 50px rgba(32, 42, 73, .10);
     }
 
-    /* Floating Toast Notification */
-    .toast {
-      position: fixed;
-      bottom: 2rem;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #0284c7;
-      color: #ffffff;
-      padding: 0.75rem 1.5rem;
-      border-radius: 9999px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(56, 189, 248, 0.4);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 9999;
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(circle at 8% 0%, #f0efff 0, transparent 28rem), #fbfbfd;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    main { width: min(100% - 32px, 920px); margin: 0 auto; padding: 68px 0 48px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px; color: var(--accent);
+      font-size: .75rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase;
     }
-    .toast.error {
-      background: #ef4444;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(239, 68, 68, 0.4);
+    .eyebrow::before { width: 8px; height: 8px; border-radius: 50%; background: currentColor; content: ""; }
+    h1 { max-width: 600px; margin: 14px 0 10px; font-size: clamp(2.25rem, 6vw, 4rem); line-height: 1.04; letter-spacing: -.065em; }
+    .intro { max-width: 520px; margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.6; }
+
+    .workspace { margin-top: 42px; padding: clamp(16px, 3vw, 28px); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); }
+    .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .slot {
+      position: relative; display: grid; min-height: 250px; place-items: center; overflow: hidden;
+      border: 1.5px dashed #cbd2df; border-radius: 15px; background: var(--soft); cursor: pointer;
+      transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
     }
+    .slot:hover, .slot.active-target { border-color: var(--accent); background: #f4f3ff; }
+    .slot:hover { transform: translateY(-2px); }
+    .slot.has-image { border-style: solid; border-color: var(--line); background: #f1f3f7; cursor: default; }
+    .slot input { display: none; }
+    .placeholder { display: grid; place-items: center; gap: 12px; padding: 24px; color: var(--muted); text-align: center; font-size: .92rem; line-height: 1.45; }
+    .upload-mark { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 50%; color: var(--accent); background: #e8e7ff; }
+    .slot img { width: 100%; height: 100%; object-fit: contain; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+    .slot .photo-frame { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; }
+    .rotate-button {
+      position: absolute; right: 12px; bottom: 12px; z-index: 2; display: none; width: 40px; height: 40px;
+      place-items: center; border: 1px solid rgba(255,255,255,.85); border-radius: 50%; color: var(--ink); background: rgba(255,255,255,.92);
+      box-shadow: 0 5px 16px rgba(15, 23, 42, .16); cursor: pointer; transition: transform .18s ease, background-color .18s ease;
+    }
+    .slot.has-image .rotate-button { display: grid; }
+    .rotate-button:hover { transform: rotate(20deg) scale(1.07); background: #fff; }
+    .rotate-button:focus-visible, button:focus-visible, .slot:focus-visible { outline: 3px solid rgba(98, 93, 245, .32); outline-offset: 3px; }
+    .rotate-button svg { width: 19px; height: 19px; }
+
+    .result { display: none; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .result.visible { display: block; }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .result-head h2 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+    .result-head span { color: var(--muted); font-size: .84rem; }
+    .canvas-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #f3f4f7; }
+    canvas { display: block; width: 100%; height: auto; max-height: 530px; object-fit: contain; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button { font: inherit; }
+    .action {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 15px;
+      border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--surface); font-size: .9rem; font-weight: 650; cursor: pointer;
+      transition: border-color .18s, background-color .18s, transform .18s;
+    }
+    .action:hover { transform: translateY(-1px); border-color: #c9c7ff; background: #f8f8ff; }
+    .action.primary { color: #fff; border-color: var(--accent); background: var(--accent); }
+    .action.primary:hover { background: var(--accent-dark); }
+    .action svg { width: 17px; height: 17px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 8; padding: 11px 16px; border-radius: 999px; color: #fff; background: #1e293b; box-shadow: 0 12px 30px rgba(15,23,42,.22); font-size: .9rem; font-weight: 600; opacity: 0; transform: translate(-50%, 14px); pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #c63c4d; }
+    @media (max-width: 600px) { main { padding-top: 44px; } .slots { grid-template-columns: 1fr; } .slot { min-height: 200px; } .workspace { margin-top: 30px; } }
   </style>
 </head>
 <body>
+  <main>
+    <div class="eyebrow">Two photos, one frame</div>
+    <h1>Put your images side by side.</h1>
+    <p class="intro">Upload or paste two images, make a quick rotation if needed, and save a ready-to-share pair.</p>
 
-  <h1>Side-by-Side Image Combiner</h1>
-  <p class="instruction">
-    Press <b>Ctrl+V / ⌘+V</b> to paste your 1st image, then paste your 2nd image.<br/>
-    (You can also click any box to select a file manually)
-  </p>
+    <section class="workspace" aria-label="Image combiner">
+      <div class="slots">
+        <div class="slot" id="slot-0" tabindex="0" role="button" aria-label="Choose first image">
+          <input type="file" id="file-0" accept="image/*">
+          <div class="placeholder" id="label-0"><div class="upload-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0 4 4m-4-4L8 8M5 20h14"/></svg></div><div><strong>First image</strong><br>Click or paste an image</div></div>
+          <div class="photo-frame"></div>
+          <button class="rotate-button" type="button" aria-label="Rotate first image 90 degrees clockwise" title="Rotate image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+        </div>
+        <div class="slot" id="slot-1" tabindex="0" role="button" aria-label="Choose second image">
+          <input type="file" id="file-1" accept="image/*">
+          <div class="placeholder" id="label-1"><div class="upload-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0 4 4m-4-4L8 8M5 20h14"/></svg></div><div><strong>Second image</strong><br>Click or paste an image</div></div>
+          <div class="photo-frame"></div>
+          <button class="rotate-button" type="button" aria-label="Rotate second image 90 degrees clockwise" title="Rotate image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+        </div>
+      </div>
 
-  <div class="slots">
-    <!-- Slot 1 -->
-    <div class="slot" id="slot-0" onclick="triggerFileInput(0)">
-      <span id="label-0">Image 1<br>(Paste or Click)</span>
-      <input type="file" id="file-0" accept="image/*" onchange="handleFileSelect(event, 0)">
-    </div>
-
-    <!-- Slot 2 -->
-    <div class="slot" id="slot-1" onclick="triggerFileInput(1)">
-      <span id="label-1">Image 2<br>(Paste or Click)</span>
-      <input type="file" id="file-1" accept="image/*" onchange="handleFileSelect(event, 1)">
-    </div>
-  </div>
-
-  <div class="output-container">
-    <canvas id="output-canvas"></canvas>
-    <div class="actions" id="actions">
-      <button onclick="downloadImage()">Download Merged Image</button>
-      <button onclick="copyToClipboard()">Copy to Clipboard</button>
-      <button style="background: #e2e8f0; color: #334155;" onclick="resetAll()">Reset</button>
-    </div>
-  </div>
-
-  <!-- Toast Element -->
-  <div id="toast" class="toast">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
-    <span id="toast-message">Copied to clipboard!</span>
-  </div>
+      <section class="result" id="result" aria-live="polite">
+        <div class="result-head"><h2>Your combined image</h2><span>Both photos keep their original quality</span></div>
+        <div class="canvas-wrap"><canvas id="output-canvas"></canvas></div>
+        <div class="actions">
+          <button class="action primary" type="button" id="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>Download PNG</button>
+          <button class="action" type="button" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy image</button>
+          <button class="action" type="button" id="reset">Start over</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
 
   <script>
     const images = [null, null];
+    const rotations = [0, 0];
     let nextSlotToFill = 0;
-    let toastTimeout = null;
+    let toastTimer;
+    const $ = (selector) => document.querySelector(selector);
 
-    // Toast display helper
     function showToast(message, isError = false) {
-      const toast = document.getElementById('toast');
-      const toastMessage = document.getElementById('toast-message');
-      
-      toastMessage.textContent = message;
-      if (isError) {
-        toast.classList.add('error');
-      } else {
-        toast.classList.remove('error');
-      }
-
+      const toast = $('#toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', isError);
       toast.classList.add('show');
-
-      if (toastTimeout) {
-        clearTimeout(toastTimeout);
-      }
-
-      toastTimeout = setTimeout(() => {
-        toast.classList.remove('show');
-      }, 2000);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
     }
 
-    // Trigger file chooser when clicking on an empty slot
-    function triggerFileInput(index) {
-      document.getElementById(`file-${index}`).click();
+    function chooseFile(index) { $(`#file-${index}`).click(); }
+
+    function bindSlot(index) {
+      const slot = $(`#slot-${index}`);
+      slot.addEventListener('click', (event) => {
+        if (!event.target.closest('.rotate-button')) chooseFile(index);
+      });
+      slot.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseFile(index); }
+      });
+      $(`#file-${index}`).addEventListener('change', (event) => {
+        const [file] = event.target.files;
+        if (file) loadImageFromFile(file, index);
+      });
+      slot.querySelector('.rotate-button').addEventListener('click', (event) => {
+        event.stopPropagation();
+        rotations[index] = (rotations[index] + 90) % 360;
+        renderSlotPreview(index);
+        combineImages();
+      });
     }
 
-    // Handle manual upload from input
-    function handleFileSelect(event, index) {
-      const file = event.target.files[0];
-      if (file && file.type.startsWith('image/')) {
-        loadImageFromFile(file, index);
-      }
-    }
-
-    // Global Paste Listener (Ctrl+V or Cmd+V)
-    window.addEventListener('paste', (e) => {
-      const items = (e.clipboardData || window.clipboardData).items;
-      for (const item of items) {
-        if (item.type.indexOf('image') !== -1) {
-          const file = item.getAsFile();
-          loadImageFromFile(file, nextSlotToFill);
-          
-          // Switch destination for next paste: 0 -> 1 -> 0
-          nextSlotToFill = (nextSlotToFill + 1) % 2;
-          break;
-        }
-      }
-    });
-
-    // Read file as HTML Image
     function loadImageFromFile(file, index) {
+      if (!file.type.startsWith('image/')) return showToast('Please choose an image file.', true);
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          images[index] = img;
-          renderSlotPreview(index, img.src);
-          checkAndCombine();
+      reader.onload = ({ target }) => {
+        const image = new Image();
+        image.onload = () => {
+          images[index] = image;
+          rotations[index] = 0;
+          renderSlotPreview(index);
+          nextSlotToFill = images[0] && !images[1] ? 1 : 0;
+          combineImages();
         };
-        img.src = e.target.result;
+        image.src = target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    // Show preview inside input slot
-    function renderSlotPreview(index, src) {
-      const slot = document.getElementById(`slot-${index}`);
-      let imgElem = slot.querySelector('img');
-      if (!imgElem) {
-        imgElem = document.createElement('img');
-        slot.appendChild(imgElem);
-      }
-      imgElem.src = src;
-      document.getElementById(`label-${index}`).style.display = 'none';
+    function renderSlotPreview(index) {
+      const slot = $(`#slot-${index}`);
+      const frame = slot.querySelector('.photo-frame');
+      frame.innerHTML = '';
+      if (!images[index]) return;
+      const preview = new Image();
+      preview.src = images[index].src;
+      preview.alt = `Selected image ${index + 1}`;
+      preview.style.transform = `rotate(${rotations[index]}deg)`;
+      frame.append(preview);
+      slot.classList.add('has-image');
+      $(`#label-${index}`).hidden = true;
     }
 
-    // Combine images into the canvas
-    function checkAndCombine() {
+    function dimensions(image, rotation) {
+      return rotation % 180 === 0
+        ? { width: image.naturalWidth, height: image.naturalHeight }
+        : { width: image.naturalHeight, height: image.naturalWidth };
+    }
+
+    function drawRotated(ctx, image, rotation, x, y, width, height) {
+      ctx.save();
+      ctx.translate(x + width / 2, y + height / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      const sideways = rotation % 180 !== 0;
+      ctx.drawImage(image, -(sideways ? height : width) / 2, -(sideways ? width : height) / 2, sideways ? height : width, sideways ? width : height);
+      ctx.restore();
+    }
+
+    function combineImages() {
       if (!images[0] || !images[1]) return;
-
-      const [img1, img2] = images;
-      const canvas = document.getElementById('output-canvas');
-      const ctx = canvas.getContext('2d');
-
-      // Normalize heights so both images match nicely
-      const targetHeight = Math.max(img1.naturalHeight, img2.naturalHeight);
-
-      const scale1 = targetHeight / img1.naturalHeight;
-      const scale2 = targetHeight / img2.naturalHeight;
-
-      const width1 = img1.naturalWidth * scale1;
-      const width2 = img2.naturalWidth * scale2;
-
-      // Set canvas size
+      const one = dimensions(images[0], rotations[0]);
+      const two = dimensions(images[1], rotations[1]);
+      const targetHeight = Math.max(one.height, two.height);
+      const width1 = Math.round(one.width * targetHeight / one.height);
+      const width2 = Math.round(two.width * targetHeight / two.height);
+      const canvas = $('#output-canvas');
       canvas.width = width1 + width2;
       canvas.height = targetHeight;
-
-      // Draw side-by-side
-      ctx.drawImage(img1, 0, 0, width1, targetHeight);
-      ctx.drawImage(img2, width1, 0, width2, targetHeight);
-
-      // Reveal canvas and actions
-      canvas.style.display = 'block';
-      document.getElementById('actions').style.display = 'flex';
-      canvas.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRotated(ctx, images[0], rotations[0], 0, 0, width1, targetHeight);
+      drawRotated(ctx, images[1], rotations[1], width1, 0, width2, targetHeight);
+      $('#result').classList.add('visible');
     }
 
-    // Download combined image as PNG
-    function downloadImage() {
-      const canvas = document.getElementById('output-canvas');
+    $('#download').addEventListener('click', () => {
       const link = document.createElement('a');
-      link.download = 'side-by-side.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
-    // Copy result back to clipboard without blocking alert
-    async function copyToClipboard() {
-      const canvas = document.getElementById('output-canvas');
-      try {
-        canvas.toBlob(async (blob) => {
-          if (!blob) {
-            showToast('Failed to create image blob', true);
-            return;
-          }
-          try {
-            await navigator.clipboard.write([
-              new ClipboardItem({ 'image/png': blob })
-            ]);
-            showToast('Merged image copied to clipboard!');
-          } catch (writeErr) {
-            showToast('Could not write to clipboard. Right-click image to copy.', true);
-          }
-        }, 'image/png');
-      } catch (err) {
-        showToast('Could not copy image. Right-click to copy.', true);
-      }
-    }
-
-    // Reset everything
-    function resetAll() {
-      images[0] = null;
-      images[1] = null;
-      nextSlotToFill = 0;
-
-      [0, 1].forEach((i) => {
-        const slot = document.getElementById(`slot-${i}`);
-        const img = slot.querySelector('img');
-        if (img) img.remove();
-        document.getElementById(`label-${i}`).style.display = 'block';
-        document.getElementById(`file-${i}`).value = '';
+      link.download = 'image-pair.png'; link.href = $('#output-canvas').toDataURL('image/png'); link.click();
+    });
+    $('#copy').addEventListener('click', () => {
+      $('#output-canvas').toBlob(async (blob) => {
+        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); showToast('Image copied to clipboard.'); }
+        catch { showToast('Could not copy image — try downloading it instead.', true); }
+      }, 'image/png');
+    });
+    $('#reset').addEventListener('click', () => {
+      images.fill(null); rotations.fill(0); nextSlotToFill = 0;
+      [0, 1].forEach((index) => {
+        const slot = $(`#slot-${index}`); slot.classList.remove('has-image');
+        slot.querySelector('.photo-frame').innerHTML = ''; $(`#label-${index}`).hidden = false; $(`#file-${index}`).value = '';
       });
-
-      const canvas = document.getElementById('output-canvas');
-      canvas.style.display = 'none';
-      document.getElementById('actions').style.display = 'none';
-    }
+      $('#result').classList.remove('visible');
+    });
+    window.addEventListener('paste', (event) => {
+      const item = [...event.clipboardData.items].find((entry) => entry.type.startsWith('image/'));
+      if (item) loadImageFromFile(item.getAsFile(), nextSlotToFill);
+    });
+    bindSlot(0); bindSlot(1);
   </script>
 </body>
 </html>
